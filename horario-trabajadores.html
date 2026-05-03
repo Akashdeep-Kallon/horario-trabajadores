@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Horario de Trabajadores</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+:root {
+  --azul:      #1a3a6b;
+  --azul2:     #2656a8;
+  --azul-claro:#e8f0fe;
+  --verde:     #1b6e2e;
+  --verde-bg:  #e6f4ea;
+  --rojo:      #c0392b;
+  --rojo-bg:   #fdecea;
+  --gris:      #f4f6fb;
+  --borde:     #c8d5ed;
+  --texto:     #1a2a4a;
+  --blanco:    #ffffff;
+  --sombra:    rgba(26,58,107,0.13);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #dde6f5;
+  background-image: radial-gradient(circle at 15% 15%, rgba(38,86,168,0.12) 0%, transparent 55%),
+                    radial-gradient(circle at 85% 85%, rgba(27,110,46,0.08) 0%, transparent 50%);
+  min-height: 100vh;
+  font-family: 'Nunito', sans-serif;
+  color: var(--texto);
+  padding: 16px;
+}
+
+/* CABECERA */
+.cabecera { text-align: center; margin-bottom: 22px; }
+.cabecera h1 { font-size: clamp(1.7rem, 5vw, 2.6rem); font-weight: 900; color: var(--azul); line-height: 1.15; }
+.cabecera p  { font-size: clamp(0.95rem, 3vw, 1.1rem); color: var(--azul2); font-weight: 600; margin-top: 4px; }
+
+/* TARJETA */
+.tarjeta {
+  background: var(--blanco);
+  border-radius: 20px;
+  padding: clamp(18px, 4vw, 32px);
+  margin: 0 auto 20px;
+  max-width: 700px;
+  box-shadow: 0 4px 28px var(--sombra);
+  border: 1.5px solid var(--borde);
+}
+.tarjeta-titulo { font-size: 1.25rem; font-weight: 800; color: var(--azul); margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+
+/* CAMPO NOMBRE */
+.campo-nombre label { display: block; font-size: 1rem; font-weight: 700; color: var(--azul); margin-bottom: 8px; }
+.campo-nombre input {
+  width: 100%; font-family: 'Nunito', sans-serif; font-size: 1.15rem; font-weight: 700;
+  padding: 14px 16px; border: 2.5px solid var(--borde); border-radius: 12px;
+  color: var(--texto); background: var(--gris); transition: border-color .2s, box-shadow .2s;
+  -webkit-appearance: none;
+}
+.campo-nombre input:focus { outline: none; border-color: var(--azul2); box-shadow: 0 0 0 3px rgba(38,86,168,0.15); background: #fff; }
+.campo-nombre input::placeholder { color: #a0aec0; font-weight: 600; }
+
+/* GRID DE DÍAS */
+.dias-titulo { font-size: 1rem; font-weight: 700; color: var(--azul); margin: 18px 0 10px; }
+.dias-sub { font-weight: 600; color: #8899bb; font-size: 0.88rem; }
+
+.dias-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+.dia-box { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.dia-label {
+  font-size: clamp(0.65rem, 2vw, 0.88rem);
+  font-weight: 800; color: var(--azul2);
+  text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap;
+}
+.dia-box.finde .dia-label { color: var(--rojo); }
+
+.dia-box input {
+  width: 100%; max-width: 68px; text-align: center;
+  font-family: 'Nunito', sans-serif;
+  font-size: clamp(1rem, 3.5vw, 1.3rem);
+  font-weight: 800; padding: 12px 4px;
+  border: 2.5px solid var(--borde); border-radius: 12px;
+  color: var(--texto); background: var(--gris);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+  -webkit-appearance: none; -moz-appearance: textfield;
+}
+.dia-box input:focus { outline: none; border-color: var(--azul2); box-shadow: 0 0 0 3px rgba(38,86,168,0.15); background: #fff; }
+.dia-box.finde input:focus { border-color: var(--rojo); box-shadow: 0 0 0 3px rgba(192,57,43,0.12); }
+.dia-box input::-webkit-outer-spin-button,
+.dia-box input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+/* TOTAL PREVIEW */
+.total-preview {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin: 16px 0 0; padding: 14px;
+  background: var(--verde-bg); border-radius: 12px; border: 2px solid #a8d5b5;
+}
+.total-preview .label { font-size: 1rem; font-weight: 700; color: var(--verde); }
+.total-preview .valor { font-size: 1.6rem; font-weight: 900; color: var(--verde); }
+
+/* BOTÓN AÑADIR */
+.btn-anadir {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; margin-top: 18px; padding: 18px;
+  font-family: 'Nunito', sans-serif; font-size: 1.2rem; font-weight: 900;
+  background: var(--azul); color: #fff; border: none; border-radius: 14px;
+  cursor: pointer; box-shadow: 0 4px 18px rgba(26,58,107,0.3);
+  transition: background .18s, transform .12s, box-shadow .18s;
+  -webkit-tap-highlight-color: transparent; letter-spacing: 0.2px;
+}
+.btn-anadir:hover { background: var(--azul2); box-shadow: 0 6px 22px rgba(38,86,168,0.38); }
+.btn-anadir:active { transform: scale(0.97); }
+
+/* ERROR */
+.error {
+  display: none; margin-top: 12px; padding: 12px 16px;
+  background: var(--rojo-bg); border-left: 4px solid var(--rojo);
+  border-radius: 10px; color: var(--rojo); font-weight: 700; font-size: 1rem;
+}
+.error.visible { display: block; }
+
+/* BOTONES ACCIÓN */
+.acciones { max-width: 700px; margin: 0 auto 20px; display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-accion {
+  flex: 1; min-width: 160px; padding: 16px 20px;
+  font-family: 'Nunito', sans-serif; font-size: 1.05rem; font-weight: 900;
+  border: none; border-radius: 14px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform .12s, box-shadow .18s, background .18s;
+  -webkit-tap-highlight-color: transparent; letter-spacing: 0.2px;
+}
+.btn-accion:active { transform: scale(0.97); }
+.btn-pdf { background: var(--rojo); color: #fff; box-shadow: 0 4px 16px rgba(192,57,43,0.3); }
+.btn-pdf:hover { background: #a93226; box-shadow: 0 6px 20px rgba(192,57,43,0.42); }
+.btn-reset { background: var(--blanco); color: var(--rojo); border: 2.5px solid var(--rojo); box-shadow: 0 2px 8px rgba(0,0,0,0.07); flex: 0 0 auto; min-width: 120px; }
+.btn-reset:hover { background: var(--rojo-bg); }
+
+/* TABLA */
+.tabla-contenedor {
+  max-width: 700px; margin: 0 auto;
+  background: var(--blanco); border-radius: 20px;
+  overflow: hidden; box-shadow: 0 4px 28px var(--sombra); border: 1.5px solid var(--borde);
+}
+.tabla-cabecera {
+  background: linear-gradient(135deg, var(--azul) 0%, var(--azul2) 100%);
+  padding: 16px 22px; display: flex; align-items: center; gap: 10px;
+}
+.tabla-cabecera h2 { font-size: 1.2rem; font-weight: 800; color: #fff; }
+.badge-count { margin-left: auto; background: rgba(255,255,255,0.22); color: #fff; padding: 4px 12px; border-radius: 20px; font-size: 0.9rem; font-weight: 800; }
+
+.tabla-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+table { width: 100%; border-collapse: collapse; min-width: 520px; }
+
+thead th {
+  background: var(--azul-claro); color: var(--azul);
+  font-size: 0.9rem; font-weight: 800; padding: 12px 8px;
+  text-align: center; border-bottom: 2.5px solid var(--borde);
+  border-right: 1.5px solid var(--borde); text-transform: uppercase; letter-spacing: 0.3px;
+}
+thead th:first-child { text-align: left; padding-left: 18px; min-width: 120px; border-left: none; }
+thead th:last-child { border-right: none; width: 44px; }
+thead th.th-total { background: var(--verde-bg); color: var(--verde); }
+
+tbody tr { border-bottom: 1.5px solid var(--borde); transition: background .15s; }
+tbody tr:hover { background: #f0f4fd; }
+
+tbody td { padding: 13px 8px; text-align: center; font-size: 1.05rem; font-weight: 700; color: var(--texto); border-right: 1.5px solid var(--borde); }
+tbody td:first-child { text-align: left; padding-left: 18px; font-size: 1.1rem; font-weight: 800; border-left: none; }
+tbody td:nth-last-child(2) { background: var(--verde-bg); color: var(--verde); font-weight: 900; font-size: 1.15rem; }
+tbody td:last-child { border-right: none; padding: 0 6px; }
+.td-cero { color: #b0bed4 !important; font-weight: 600 !important; }
+
+tfoot td { padding: 13px 8px; text-align: center; font-weight: 800; font-size: 1rem; color: var(--azul); background: var(--azul-claro); border-top: 2.5px solid var(--borde); border-right: 1.5px solid var(--borde); }
+tfoot td:first-child { text-align: left; padding-left: 18px; font-size: 1.05rem; border-left: none; }
+tfoot td:nth-last-child(2) { background: var(--verde-bg); color: var(--verde); font-weight: 900; }
+tfoot td:last-child { border-right: none; }
+
+.btn-del { background: none; border: none; color: #ccc; font-size: 1.2rem; cursor: pointer; padding: 6px 8px; border-radius: 8px; transition: color .18s, background .18s; line-height: 1; }
+.btn-del:hover { color: var(--rojo); background: var(--rojo-bg); }
+
+.vacio { text-align: center; padding: 52px 20px; }
+.vacio .icono { font-size: 3.5rem; display: block; margin-bottom: 12px; }
+.vacio p { font-size: 1.15rem; font-weight: 700; color: #8899bb; line-height: 1.5; }
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(90px);
+  background: var(--azul); color: #fff; padding: 13px 26px;
+  border-radius: 30px; font-weight: 800; font-size: 1rem;
+  box-shadow: 0 4px 22px rgba(0,0,0,0.22);
+  transition: transform .32s cubic-bezier(.34,1.56,.64,1);
+  z-index: 9999; pointer-events: none; white-space: nowrap;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+@keyframes rowIn { from { opacity:0; transform:translateY(-10px); } to { opacity:1; transform:translateY(0); } }
+.fila-nueva { animation: rowIn .3s ease; }
+
+@media (max-width: 480px) {
+  body { padding: 10px; }
+  .dias-grid { gap: 5px; }
+  .dia-box input { padding: 10px 2px; font-size: 1rem; }
+  .dia-label { font-size: 0.65rem !important; }
+  .acciones { flex-direction: column; }
+  .btn-reset { flex: 1; min-width: 100%; }
+  .campo-semana { flex-direction: column; align-items: flex-start; }
+  .campo-semana input { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="cabecera">
+  <h1>📋 Horario de Trabajadores</h1>
+  <p>Rellena las casillas y pulsa "Añadir"</p>
+</div>
+
+<div class="tarjeta">
+  <div class="tarjeta-titulo">✏️ Añadir trabajador</div>
+
+  <div class="campo-nombre">
+    <label for="inputNombre">👤 Nombre del trabajador</label>
+    <input type="text" id="inputNombre" placeholder="Ej: María García" autocomplete="off" inputmode="text">
+  </div>
+
+  <div class="dias-titulo">
+    🕐 Horas de cada día
+    <span class="dias-sub"> — Si no trabaja ese día, deja la casilla vacía (se pondrá 0)</span>
+  </div>
+
+  <div class="dias-grid">
+    <div class="dia-box">
+      <span class="dia-label">Lunes</span>
+      <input type="number" class="input-dia" id="d0" min="0" max="24" placeholder="0" inputmode="decimal">
+    </div>
+    <div class="dia-box">
+      <span class="dia-label">Martes</span>
+      <input type="number" class="input-dia" id="d1" min="0" max="24" placeholder="0" inputmode="decimal">
+    </div>
+    <div class="dia-box">
+      <span class="dia-label">Miérc.</span>
+      <input type="number" class="input-dia" id="d2" min="0" max="24" placeholder="0" inputmode="decimal">
+    </div>
+    <div class="dia-box">
+      <span class="dia-label">Jueves</span>
+      <input type="number" class="input-dia" id="d3" min="0" max="24" placeholder="0" inputmode="decimal">
+    </div>
+    <div class="dia-box">
+      <span class="dia-label">Viernes</span>
+      <input type="number" class="input-dia" id="d4" min="0" max="24" placeholder="0" inputmode="decimal">
+    </div>
+    <div class="dia-box finde">
+      <span class="dia-label">Sábado</span>
+      <input type="number" class="input-dia" id="d5" min="0" max="24" placeholder="0" inputmode="decimal">
+    </div>
+    <div class="dia-box finde">
+      <span class="dia-label">Domingo</span>
+      <input type="number" class="input-dia" id="d6" min="0" max="24" placeholder="0" inputmode="decimal">
+    </div>
+  </div>
+
+  <div class="total-preview">
+    <span class="label">✅ Total de horas esta semana:</span>
+    <span class="valor" id="previewTotal">0 h</span>
+  </div>
+
+  <div class="error" id="errorMsg">⚠️ Por favor, escribe el nombre del trabajador.</div>
+
+  <button class="btn-anadir" onclick="addWorker()">
+    ➕ Añadir trabajador a la tabla
+  </button>
+</div>
+
+<div class="acciones">
+  <button class="btn-accion btn-pdf" onclick="downloadPDF()">📄 Descargar PDF</button>
+  <button class="btn-accion btn-reset" onclick="resetAll()">🔄 Borrar todo</button>
+</div>
+
+<div class="tabla-contenedor">
+  <div class="tabla-cabecera">
+    <span>📒</span>
+    <h2>Registro de horas</h2>
+    <span class="badge-count" id="badgeCount">0 trabajadores</span>
+  </div>
+  <div class="tabla-scroll">
+    <table id="tabla">
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Lun</th>
+          <th>Mar</th>
+          <th>Mié</th>
+          <th>Jue</th>
+          <th>Vie</th>
+          <th>Sáb</th>
+          <th>Dom</th>
+          <th class="th-total">Total</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+      <tfoot id="tfoot" style="display:none">
+        <tr id="filaTotal"><td>TOTALES</td></tr>
+      </tfoot>
+    </table>
+    <div class="vacio" id="vacio">
+      <span class="icono">📝</span>
+      <p>Todavía no hay trabajadores.<br>¡Añade el primero arriba!</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let workers = [];
+
+// Actualizar total en tiempo real
+document.querySelectorAll('.input-dia').forEach(inp => {
+  inp.addEventListener('input', actualizarPreview);
+});
+
+function actualizarPreview() {
+  const total = getHoras().reduce((a,b) => a+b, 0);
+  document.getElementById('previewTotal').textContent = total + ' h';
+}
+
+function getHoras() {
+  return [0,1,2,3,4,5,6].map(i => {
+    const v = parseFloat(document.getElementById('d'+i).value);
+    return (isNaN(v) || v < 0) ? 0 : v;
+  });
+}
+
+function showToast(msg, color) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = color || '#1a3a6b';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function addWorker() {
+  const name = document.getElementById('inputNombre').value.trim();
+  const err  = document.getElementById('errorMsg');
+  err.classList.remove('visible');
+
+  if (!name) {
+    err.classList.add('visible');
+    document.getElementById('inputNombre').focus();
+    showToast('⚠️ Escribe el nombre', '#c0392b');
+    return;
+  }
+
+  workers.push({ name, hours: getHoras() });
+  renderTabla();
+  limpiar();
+  document.getElementById('inputNombre').focus();
+  showToast('✅ ' + name + ' añadido', '#1b6e2e');
+}
+
+function limpiar() {
+  document.getElementById('inputNombre').value = '';
+  [0,1,2,3,4,5,6].forEach(i => document.getElementById('d'+i).value = '');
+  document.getElementById('previewTotal').textContent = '0 h';
+  document.getElementById('errorMsg').classList.remove('visible');
+}
+
+function borrar(idx) {
+  const nombre = workers[idx].name;
+  workers.splice(idx, 1);
+  renderTabla();
+  showToast('🗑️ ' + nombre + ' eliminado', '#666');
+}
+
+function renderTabla() {
+  const tbody  = document.getElementById('tbody');
+  const tfoot  = document.getElementById('tfoot');
+  const fTotal = document.getElementById('filaTotal');
+  const vacio  = document.getElementById('vacio');
+  const badge  = document.getElementById('badgeCount');
+
+  tbody.innerHTML = '';
+
+  if (workers.length === 0) {
+    vacio.style.display = 'block'; tfoot.style.display = 'none';
+    badge.textContent = '0 trabajadores'; return;
+  }
+
+  vacio.style.display = 'none'; tfoot.style.display = '';
+  badge.textContent = workers.length + (workers.length === 1 ? ' trabajador' : ' trabajadores');
+
+  const totDias = [0,0,0,0,0,0,0];
+
+  workers.forEach((w, i) => {
+    const total = w.hours.reduce((a,b) => a+b, 0);
+    w.hours.forEach((h, di) => totDias[di] += h);
+    const tr = document.createElement('tr');
+    tr.className = 'fila-nueva';
+    let html = `<td>${esc(w.name)}</td>`;
+    w.hours.forEach(h => { html += `<td class="${h===0?'td-cero':''}">${h}</td>`; });
+    html += `<td>${total} h</td><td><button class="btn-del" onclick="borrar(${i})" title="Eliminar">✕</button></td>`;
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+
+  const grand = totDias.reduce((a,b) => a+b, 0);
+  fTotal.innerHTML = `<td>TOTALES</td>`;
+  totDias.forEach(d => { fTotal.innerHTML += `<td>${d} h</td>`; });
+  fTotal.innerHTML += `<td>${grand} h</td><td></td>`;
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function resetAll() {
+  if (workers.length > 0 && !confirm('¿Quieres borrar TODOS los trabajadores?')) return;
+  workers = []; renderTabla(); limpiar();
+  showToast('🔄 Tabla reiniciada', '#555');
+}
+
+function downloadPDF() {
+  if (workers.length === 0) { showToast('⚠️ Añade trabajadores primero', '#c0392b'); return; }
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
+
+  doc.setFont('helvetica','bold'); doc.setFontSize(20); doc.setTextColor(26,58,107);
+  doc.text('Horario Semanal de Trabajadores', 148, 18, { align:'center' });
+
+  const startY = 26;
+  const head = [['Nombre','Lun','Mar','Mié','Jue','Vie','Sáb','Dom','TOTAL']];
+  const body = workers.map(w => {
+    const t = w.hours.reduce((a,b) => a+b, 0);
+    return [w.name, ...w.hours.map(h => h+'h'), t+'h'];
+  });
+  const totD = [0,0,0,0,0,0,0];
+  workers.forEach(w => w.hours.forEach((h,i) => totD[i] += h));
+  const grand = totD.reduce((a,b) => a+b, 0);
+  body.push(['TOTALES', ...totD.map(d => d+'h'), grand+'h']);
+
+  doc.autoTable({
+    head, body, startY, theme:'grid',
+    styles: { font:'helvetica', fontSize:12, cellPadding:{top:5,right:6,bottom:5,left:6}, valign:'middle', lineColor:[180,195,220], lineWidth:0.35, textColor:[26,42,74] },
+    headStyles: { fillColor:[26,58,107], textColor:[255,255,255], fontStyle:'bold', fontSize:13, halign:'center' },
+    columnStyles: {
+      0:{halign:'left',fontStyle:'bold',minCellWidth:40},
+      1:{halign:'center'},2:{halign:'center'},3:{halign:'center'},
+      4:{halign:'center'},5:{halign:'center'},6:{halign:'center'},7:{halign:'center'},
+      8:{halign:'center',fontStyle:'bold',fillColor:[230,244,234],textColor:[27,110,46]},
+    },
+    alternateRowStyles: { fillColor:[245,248,255] },
+    didParseCell(data) {
+      if (data.row.index === workers.length) {
+        data.cell.styles.fillColor = [232,240,254]; data.cell.styles.fontStyle = 'bold'; data.cell.styles.textColor = [26,58,107];
+        if (data.column.index === 8) { data.cell.styles.fillColor = [200,232,210]; data.cell.styles.textColor = [20,90,36]; }
+      }
+    },
+    margin: { left:14, right:14 },
+  });
+
+  doc.setFontSize(9); doc.setTextColor(150);
+  doc.text(`${workers.length} trabajador${workers.length!==1?'es':''}  ·  Total horas: ${grand}h`, 148, doc.internal.pageSize.height - 8, { align:'center' });
+  doc.save('horario.pdf');
+  showToast('✅ PDF descargado', '#1b6e2e');
+}
+
+// Enter en nombre → salta al lunes
+document.getElementById('inputNombre').addEventListener('keydown', e => {
+  if (e.key === 'Enter') document.getElementById('d0').focus();
+});
+
+renderTabla();
+</script>
+</body>
+</html>
